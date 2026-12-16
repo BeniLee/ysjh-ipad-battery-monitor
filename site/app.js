@@ -19,7 +19,7 @@
   const PROBLEM = ['critical', 'low', 'night', 'persist'];
   let data = null;
   let done = load(DONE_KEY, {});
-  const pref = Object.assign({ showTeacher: false, hideDone: false }, load(PREF_KEY, {}));
+  const pref = Object.assign({ showTeacher: false, hideDone: false, sortByName: false }, load(PREF_KEY, {}));
 
   function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 無痕模式 */ } }
@@ -108,7 +108,12 @@
     return data.devices
       .filter((d) => (d.kind === 'student' || (pref.showTeacher && d.kind === 'teacher')))
       .filter((d) => !d.flags.includes('stale') && d.flags.some((f) => PROBLEM.includes(f)))
-      .sort((a, b) => (isDone(a) - isDone(b)) || ((b.flags.includes('critical') || b.flags.includes('persist')) - (a.flags.includes('critical') || a.flags.includes('persist'))) || (a.battery - b.battery));
+      .sort((a, b) => {
+        const doneDiff = isDone(a) - isDone(b);
+        if (doneDiff) return doneDiff;
+        if (pref.sortByName) return (a.name || '').localeCompare(b.name || '', undefined, { numeric: true });
+        return ((b.flags.includes('critical') || b.flags.includes('persist')) - (a.flags.includes('critical') || a.flags.includes('persist'))) || (a.battery - b.battery);
+      });
   }
 
   function renderTiles() {
@@ -243,8 +248,19 @@
   $('#detail').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
   $('#showTeacher').checked = pref.showTeacher;
   $('#hideDone').checked = pref.hideDone;
+  const syncSortBtn = () => {
+    const b = $('#sortByName');
+    if (b) b.textContent = pref.sortByName ? '🔋 依電量排序' : '🔤 依名稱排序';
+  };
+  syncSortBtn();
   $('#showTeacher').addEventListener('change', (e) => { pref.showTeacher = e.target.checked; save(PREF_KEY, pref); renderTodo(); });
   $('#hideDone').addEventListener('change', (e) => { pref.hideDone = e.target.checked; save(PREF_KEY, pref); renderTodo(); });
+  $('#sortByName')?.addEventListener('click', () => {
+    pref.sortByName = !pref.sortByName;
+    save(PREF_KEY, pref);
+    syncSortBtn();
+    renderTodo();
+  });
   $('#reload').addEventListener('click', () => { fetchData().then(() => data && toast('已重新讀取最新資料')); });
   $('#copyList').addEventListener('click', async () => {
     const items = todoItems().filter((d) => !isDone(d));
