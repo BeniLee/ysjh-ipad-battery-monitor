@@ -8,6 +8,7 @@ const CACHE = `ipad-monitor-v${VERSION}`;
 const SHELL = [
   './',
   'index.html',
+  'carts.html',
   `style.css?v=${VERSION}`,
   `app.js?v=${VERSION}`,
   'icon.svg',

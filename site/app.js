@@ -7,6 +7,7 @@
   // 每 30 分鐘抓一次；保留排程與發布延遲空間，超過 70 分鐘才提醒「可能延遲」
   const STALE_DATA_MIN = 70;
   const APP_VERSION = '1.4.5'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
+  const CARTS_ONLY = document.body?.dataset?.view === 'carts' || new URLSearchParams(location.search).get('view') === 'carts';
   const FLAG = {
     critical: { t: '電量危險', c: 'var(--crit)' },
     low: { t: '電量偏低', c: 'var(--low)' },
@@ -68,6 +69,10 @@
       const res = await fetch(`data.json?t=${Date.now()}`, { cache: 'no-store' });
       if (!res.ok) throw new Error(res.status);
       data = await res.json();
+      if (CARTS_ONLY) {
+        data.devices = (data.devices || []).filter((d) => d.cart !== 'T' && d.cart !== 'OTHER');
+        data.carts = (data.carts || []).filter((c) => c !== '教師機' && c !== '其他');
+      }
       // 清掉已經不存在的打勾紀錄（平板回報新電量後，舊的勾自動失效）
       const valid = new Set(data.devices.map(doneKey));
       done = Object.fromEntries(Object.entries(done).filter(([k]) => valid.has(k)));
@@ -83,7 +88,7 @@
   function applyConfig() {
     const sc = data.school || {}, th = data.thresholds;
     document.querySelectorAll('[data-school]').forEach((el) => { if (sc[el.dataset.school]) el.textContent = sc[el.dataset.school]; });
-    if (sc.shortName) document.title = `iPad 電量監控站｜${sc.shortName}${sc.team || ''}`;
+    if (sc.shortName) document.title = `${CARTS_ONLY ? 'iPad 充電車電量監控' : 'iPad 電量監控站'}｜${sc.shortName}${sc.team || ''}`;
     const hm = (s) => (s ? s.replace(/^0(\d):/, '$1:') : s);
     const v = { low: th.low, critical: th.critical, lowMinus1: th.low - 1, nightFull: th.nightFull,
       staleDays: Math.round(th.staleHours / 24), nightStart: hm(th.nightStart), nightEnd: hm(th.nightEnd) };
@@ -105,13 +110,16 @@
 
   function renderTiles() {
     const s = data.summary, th = data.thresholds;
+    const needCheck = CARTS_ONLY ? data.devices.filter((d) => d.kind === 'student' && !d.flags.includes('stale') && d.flags.some((f) => PROBLEM.includes(f))).length : s.needCheck;
+    const staleCount = CARTS_ONLY ? data.devices.filter((d) => d.flags.includes('stale')).length : s.stale;
+    const totalCount = CARTS_ONLY ? data.devices.length : s.total;
     const lowAll = data.devices.filter((d) => d.battery != null && d.battery < data.thresholds.low && !d.flags.includes('stale')).length;
     const tiles = [
-      { n: s.needCheck, l: '學生機要檢查', sub: '充電車上電量有狀況', c: 'var(--brand)', go: '#todo' },
+      { n: needCheck, l: '學生機要檢查', sub: '充電車上電量有狀況', c: 'var(--brand)', go: '#todo' },
       { n: data.devices.filter((d) => d.kind === 'student' && d.flags.includes('critical') && !d.flags.includes('stale')).length, l: `學生機低於 ${th.critical}%`, sub: '最優先處理', c: 'var(--crit)', go: '#todo' },
       { n: data.devices.filter((d) => d.flags.includes('night')).length, l: '半夜沒充飽', sub: `${nightRange()} 回報不到 ${th.nightFull}%`, c: 'var(--night)', go: '#todo' },
-      { n: lowAll, l: `全校低於 ${th.low}%`, sub: `含老師機・共 ${s.total} 台`, c: 'var(--low)', go: '#carts' },
-      { n: s.stale, l: `${staleDays()} 天以上沒回報`, sub: '電量資料已過期', c: 'var(--stale)', go: '#staleList' },
+      { n: lowAll, l: CARTS_ONLY ? `充電車低於 ${th.low}%` : `全校低於 ${th.low}%`, sub: CARTS_ONLY ? `共 ${totalCount} 台` : `含老師機・共 ${totalCount} 台`, c: 'var(--low)', go: '#carts' },
+      { n: staleCount, l: `${staleDays()} 天以上沒回報`, sub: '電量資料已過期', c: 'var(--stale)', go: '#staleList' },
     ];
     $('#tiles').innerHTML = tiles.map((t, i) => `<button class="tile" data-go="${t.go}" style="--c:${t.c}"><div class="num">${t.n}</div><div class="lbl">${t.l}</div><small>${t.sub}</small></button>`).join('');
     $('#tiles').querySelectorAll('.tile').forEach((b) => b.addEventListener('click', () => document.querySelector(b.dataset.go).scrollIntoView({ behavior: 'smooth', block: 'start' })));
