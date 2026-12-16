@@ -136,12 +136,18 @@ def iso(t):
 
 def classify(username: str, name: str):
     key = (username or name or "").upper()
-    m_t = re.search(r"(?:^|[-_])S?T0*(\d+)\s*$", key)
-    if m_t:
-        target = f"S{int(m_t.group(1))}"
+    m_yt = re.search(r"^YSJH-T0*(\d+)\s*$", key)
+    if m_yt:
+        target = f"YSJH-S{int(m_yt.group(1))}"
         for prefix, label, _ in CARTS:
             if prefix == target:
                 return prefix, label, "teacher", 30
+    m_st = re.search(r"^ST0*(\d+)\s*$", key)
+    if m_st:
+        target = f"S{int(m_st.group(1))}"
+        for prefix, label, _ in CARTS:
+            if prefix == target:
+                return prefix, label, "teacher", 28
     for prefix, label, kind in CARTS:
         if re.search(rf"(^|[-_]){prefix}[-_]", key) or key.startswith(prefix + "-"):
             m = re.search(r"-(\d+)\s*$", key)
