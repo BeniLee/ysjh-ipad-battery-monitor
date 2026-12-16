@@ -9,6 +9,7 @@ const SHELL = [
   './',
   'index.html',
   'carts.html',
+  'carts9.html',
   `style.css?v=${VERSION}`,
   `app.js?v=${VERSION}`,
   'icon.svg',

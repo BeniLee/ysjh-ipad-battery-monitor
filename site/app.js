@@ -7,7 +7,8 @@
   // 每 30 分鐘抓一次；保留排程與發布延遲空間，超過 70 分鐘才提醒「可能延遲」
   const STALE_DATA_MIN = 70;
   const APP_VERSION = '1.4.5'; // 改版時同步改 sw.js、version.json、index.html 的 ?v=
-  const CARTS_ONLY = document.body?.dataset?.view === 'carts' || new URLSearchParams(location.search).get('view') === 'carts';
+  const VIEW_MODE = document.body?.dataset?.view || new URLSearchParams(location.search).get('view') || 'full';
+  const CARTS_ONLY = VIEW_MODE === 'carts' || VIEW_MODE === 'carts9';
   const FLAG = {
     critical: { t: '電量危險', c: 'var(--crit)' },
     low: { t: '電量偏低', c: 'var(--low)' },
@@ -70,8 +71,10 @@
       if (!res.ok) throw new Error(res.status);
       data = await res.json();
       if (CARTS_ONLY) {
-        data.devices = (data.devices || []).filter((d) => d.cart !== 'T' && d.cart !== 'OTHER');
-        data.carts = (data.carts || []).filter((c) => c !== '教師機' && c !== '其他');
+        const excludeCarts = VIEW_MODE === 'carts9' ? new Set(['S2', 'T', 'OTHER']) : new Set(['T', 'OTHER']);
+        const excludeLabels = VIEW_MODE === 'carts9' ? new Set(['S2號充電車@教師會', '教師機', '其他']) : new Set(['教師機', '其他']);
+        data.devices = (data.devices || []).filter((d) => !excludeCarts.has(d.cart));
+        data.carts = (data.carts || []).filter((c) => !excludeLabels.has(c));
       }
       // 清掉已經不存在的打勾紀錄（平板回報新電量後，舊的勾自動失效）
       const valid = new Set(data.devices.map(doneKey));
