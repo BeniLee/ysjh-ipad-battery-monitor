@@ -27,8 +27,8 @@
     { "prefix": "YSJH-S6", "label": "6號充電車@ACA", "kind": "student" },
     { "prefix": "YSJH-S7", "label": "7號充電車@AB5", "kind": "student" },
     { "prefix": "YSJH-S8", "label": "8號充電車@C2", "kind": "student" },
-    { "prefix": "S1", "label": "S1號充電車", "kind": "student" },
-    { "prefix": "S2", "label": "S2號充電車", "kind": "student" },
+    { "prefix": "S1", "label": "S1號充電車@ACA", "kind": "student" },
+    { "prefix": "S2", "label": "S2號充電車@教師會", "kind": "student" },
     { "prefix": "T", "label": "教師機", "kind": "teacher" }
   ],
   "otherLabel": "其他"
