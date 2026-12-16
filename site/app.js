@@ -54,6 +54,7 @@
   const where = (d) => d.kind === 'other' ? d.name : `${d.cartLabel}${d.slot != null ? ` ${slotNo(d)} 號` : ''}`;
   const doneKey = (d) => `${d.id}@${d.reportedAt}`;
   const isDone = (d) => !!done[doneKey(d)];
+  const cartIndex = (label) => { const i = (data?.carts || []).indexOf(label); return i < 0 ? 999 : i; };
   // 待檢查卡片：電量還夠、只是半夜沒充飽的，改用紫色（跟「半夜沒充飽」標籤同色），避免綠色被誤會成沒問題
   const todoColor = (d) => (color(d) === 'var(--ok)' && d.flags.includes('night') ? 'var(--night)' : color(d));
   const batt = (d, c = color(d)) => `<span class="batt" style="--c:${c};--p:${d.battery ?? 0}"><span>${d.battery ?? '?'}%</span></span>`;
@@ -111,7 +112,11 @@
       .sort((a, b) => {
         const doneDiff = isDone(a) - isDone(b);
         if (doneDiff) return doneDiff;
-        if (pref.sortByName) return (a.name || '').localeCompare(b.name || '', undefined, { numeric: true });
+        if (pref.sortByName) {
+          return (cartIndex(a.cartLabel) - cartIndex(b.cartLabel))
+            || ((a.slot ?? 999) - (b.slot ?? 999))
+            || (a.name || '').localeCompare(b.name || '', undefined, { numeric: true });
+        }
         return ((b.flags.includes('critical') || b.flags.includes('persist')) - (a.flags.includes('critical') || a.flags.includes('persist'))) || (a.battery - b.battery);
       });
   }
@@ -273,7 +278,6 @@
   const MARK = { critical: '危', low: '低', night: '充', persist: '續', stale: '久' };
   const isProblem = (d) => !d.flags.includes('stale') && d.flags.some((f) => PROBLEM.includes(f));
   const marks = (d) => (d.flags.includes('stale') ? ['stale'] : d.flags.filter((f) => MARK[f])).map((f) => MARK[f]).join('');
-  const cartIndex = (label) => { const i = (data.carts || []).indexOf(label); return i < 0 ? 999 : i; };
 
   function cartGroups() {
     const groups = new Map();
