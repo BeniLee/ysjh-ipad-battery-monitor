@@ -15,6 +15,15 @@
     "start": "00:00",
     "end": "07:30"
   },
+  "chargingSchedule": {
+    "mon": ["06:30", "17:15"],
+    "tue": ["07:30", "17:15"],
+    "wed": ["07:30", "17:15"],
+    "thu": ["07:30", "17:15"],
+    "fri": ["07:30", "16:15"],
+    "sat": null,
+    "sun": null
+  },
   "utcOffsetHours": 8,
   "historyDays": 14,
   "_carts說明": "依 Jamf「使用者名稱」或「裝置名稱」裡的代號分車。prefix 要出現在名稱開頭或前後有 - _，例如 STU3-12、SMES-STU3-12；最後一段數字會當成車上的格號。kind：student 會列入待檢查與推播，teacher 只顯示。",

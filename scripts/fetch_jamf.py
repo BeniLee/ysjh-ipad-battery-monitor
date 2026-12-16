@@ -33,7 +33,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def load_config(path=None):
     """讀 config.json（學校名稱、分車、門檻），並設定下面會用到的全域值。"""
-    global CFG, TPE, LOW, CRITICAL, NIGHT_FULL, STALE_HOURS, HISTORY_DAYS, NIGHT_START, NIGHT_END, CARTS, OTHER
+    global CFG, TPE, LOW, CRITICAL, NIGHT_FULL, STALE_HOURS, HISTORY_DAYS, NIGHT_START, NIGHT_END, CHARGING_SCHEDULE, CARTS, OTHER
     CFG = json.load(open(path or os.path.join(ROOT, "config.json"), encoding="utf-8"))
     th = CFG.get("thresholds", {})
     LOW = th.get("low", 50)                  # 低於這個百分比 → 需要追蹤
@@ -45,6 +45,12 @@ def load_config(path=None):
     hm = lambda s: tuple(int(x) for x in s.split(":"))
     NIGHT_START = hm(CFG.get("night", {}).get("start", "00:00"))
     NIGHT_END = hm(CFG.get("night", {}).get("end", "07:30"))
+    sched = CFG.get("chargingSchedule")
+    if isinstance(sched, dict):
+        days = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+        CHARGING_SCHEDULE = [(hm(sched[d][0]), hm(sched[d][1])) if sched.get(d) else None for d in days]
+    else:
+        CHARGING_SCHEDULE = None
     # 依 Jamf 使用者名稱（或裝置名稱）裡的代號分車
     CARTS = [(c["prefix"].upper(), c["label"], c.get("kind", "student")) for c in CFG.get("carts", [])]
     OTHER = CFG.get("otherLabel", "其他")
@@ -159,7 +165,11 @@ def classify(username: str, name: str):
 
 
 def is_night(t: dt.datetime):
-    hm = t.astimezone(TPE).timetuple()[3:5]
+    local = t.astimezone(TPE)
+    hm = local.timetuple()[3:5]
+    if CHARGING_SCHEDULE is not None:
+        slot = CHARGING_SCHEDULE[local.weekday()]
+        return bool(slot and slot[0] <= hm < slot[1])
     if NIGHT_START <= NIGHT_END:
         return NIGHT_START <= hm < NIGHT_END
     return hm >= NIGHT_START or hm < NIGHT_END  # 例如 22:00～06:00 跨過午夜
@@ -168,7 +178,7 @@ def is_night(t: dt.datetime):
 def night_date(t: dt.datetime):
     """這筆回報屬於哪一晚：跨午夜的時段（例如 22:00～06:00）算到隔天。"""
     local = t.astimezone(TPE)
-    if NIGHT_START > NIGHT_END and local.timetuple()[3:5] >= NIGHT_START:
+    if CHARGING_SCHEDULE is None and NIGHT_START > NIGHT_END and local.timetuple()[3:5] >= NIGHT_START:
         local += dt.timedelta(days=1)
     return local.strftime("%Y-%m-%d")
 

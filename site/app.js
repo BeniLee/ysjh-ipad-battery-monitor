@@ -11,7 +11,7 @@
   const FLAG = {
     critical: { t: '電量危險', c: 'var(--crit)' },
     low: { t: '電量偏低', c: 'var(--low)' },
-    night: { t: '半夜沒充飽', c: 'var(--night)' },
+    night: { t: '充電時段沒充飽', c: 'var(--night)' },
     persist: { t: '連續低電量', c: 'var(--crit)' },
     stale: { t: '很久沒回報', c: 'var(--stale)' },
   };
@@ -117,7 +117,7 @@
     const tiles = [
       { n: needCheck, l: '學生機要檢查', sub: '充電車上電量有狀況', c: 'var(--brand)', go: '#todo' },
       { n: data.devices.filter((d) => d.kind === 'student' && d.flags.includes('critical') && !d.flags.includes('stale')).length, l: `學生機低於 ${th.critical}%`, sub: '最優先處理', c: 'var(--crit)', go: '#todo' },
-      { n: data.devices.filter((d) => d.flags.includes('night')).length, l: '半夜沒充飽', sub: `${nightRange()} 回報不到 ${th.nightFull}%`, c: 'var(--night)', go: '#todo' },
+      { n: data.devices.filter((d) => d.flags.includes('night')).length, l: '充電時段沒充飽', sub: `平日充電時段內回報不到 ${th.nightFull}%`, c: 'var(--night)', go: '#todo' },
       { n: lowAll, l: CARTS_ONLY ? `充電車低於 ${th.low}%` : `全校低於 ${th.low}%`, sub: CARTS_ONLY ? `共 ${totalCount} 台` : `含老師機・共 ${totalCount} 台`, c: 'var(--low)', go: '#carts' },
       { n: staleCount, l: `${staleDays()} 天以上沒回報`, sub: '電量資料已過期', c: 'var(--stale)', go: '#staleList' },
     ];
@@ -198,7 +198,7 @@
 
   function advice(d) {
     if (d.flags.includes('stale')) return `這台超過 ${staleDays()} 天沒回報，電量是舊資料。請找到平板，接上充電線開機並連上 Wi-Fi，回報後就會更新。`;
-    if (d.flags.includes('night')) return '這台半夜在充電車上卻沒充飽，最可能是：充電線沒插緊、充電線或接頭壞了、或那一格的插座沒電。可以換一條線試試看。';
+    if (d.flags.includes('night')) return '這台在充電時段內卻沒充飽，最可能是：充電線沒插緊、充電線或接頭壞了、或那一格的插座沒電。可以換一條線試試看。';
     if (d.flags.includes('persist')) return `連續兩次回報都低於 ${data.thresholds.low}% 而且沒有回升，表示它沒有在充電。請檢查充電線是否插好、線材是否損壞。`;
     if (d.flags.includes('critical')) return '電量非常低，下一堂課可能撐不住。如果它現在在充電車上，請確認充電線有插好（螢幕應該會出現充電閃電符號）。';
     if (d.flags.includes('low')) return '電量偏低。如果剛下課才放回車上是正常的；若放回車上好幾個小時還是偏低，就要檢查充電線。';
@@ -251,7 +251,7 @@
 
   // ── 列印巡車單 ──────────────────────────────────────────
   // 黑白印表機也看得懂：除了顏色，每格再用一個字標問題（危／低／夜／續／久）
-  const MARK = { critical: '危', low: '低', night: '夜', persist: '續', stale: '久' };
+  const MARK = { critical: '危', low: '低', night: '充', persist: '續', stale: '久' };
   const isProblem = (d) => !d.flags.includes('stale') && d.flags.some((f) => PROBLEM.includes(f));
   const marks = (d) => (d.flags.includes('stale') ? ['stale'] : d.flags.filter((f) => MARK[f])).map((f) => MARK[f]).join('');
   const cartIndex = (label) => { const i = (data.carts || []).indexOf(label); return i < 0 ? 999 : i; };
@@ -277,7 +277,7 @@
     const legend = `<div class="ps-legend">
       <span><i class="ps-ok"></i>${th.low}% 以上</span><span><i class="ps-low"></i>${th.critical}–${th.low - 1}%</span>
       <span><i class="ps-crit"></i>低於 ${th.critical}%</span><span><i class="ps-stale"></i>${staleDays()} 天以上沒回報</span>
-      <span class="ps-key">粗框＋□＝要檢查　危＝低於 ${th.critical}%　低＝低於 ${th.low}%　夜＝半夜沒充飽　續＝連續低電量　久＝很久沒回報</span></div>`;
+      <span class="ps-key">粗框＋□＝要檢查　危＝低於 ${th.critical}%　低＝低於 ${th.low}%　充＝充電時段沒充飽　續＝連續低電量　久＝很久沒回報</span></div>`;
     const rows = todo.map((d) => `<tr>
       <td class="ps-where">${esc(d.cartLabel)}<b>${slotNo(d)} 號</b></td>
       <td class="ps-num">${d.battery ?? '?'}%</td>
