@@ -150,11 +150,10 @@ def classify(username: str, name: str):
                 return prefix, label, "student", 30
     m_st = re.search(r"^ST0*(\d+)\s*$", key)
     if m_st:
-        n = int(m_st.group(1))
-        target = f"S{n}"
+        target = f"S{int(m_st.group(1))}"
         for prefix, label, _ in CARTS:
             if prefix == target:
-                return prefix, label, ("student" if n == 1 else "teacher"), 28
+                return prefix, label, "student", 28
     for prefix, label, kind in CARTS:
         if re.search(rf"(^|[-_]){prefix}[-_]", key) or key.startswith(prefix + "-"):
             m = re.search(r"-(\d+)\s*$", key)
