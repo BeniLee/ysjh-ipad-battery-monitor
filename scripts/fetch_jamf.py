@@ -136,7 +136,7 @@ def iso(t):
 
 def classify(username: str, name: str):
     key = (username or name or "").upper()
-    m_t = re.search(r"(?:^|[-_])T0*(\d+)\s*$", key)
+    m_t = re.search(r"(?:^|[-_])S?T0*(\d+)\s*$", key)
     if m_t:
         target = f"S{int(m_t.group(1))}"
         for prefix, label, _ in CARTS:
