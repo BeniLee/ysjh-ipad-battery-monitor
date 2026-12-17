@@ -345,20 +345,48 @@ def main():
     try:
         devs = jamf.login_and_fetch()
         last_cmd = parse_time(prev.get("inventoryCommandAt"))
-        interval = float(os.environ.get("JAMF_UPDATE_INTERVAL_MIN") or 30)
-        if os.environ.get("JAMF_SEND_UPDATE_INVENTORY") == "1":
+        upd_cfg = CFG.get("updateInventory")
+        should_send = False
+        target_ids = None
+        if isinstance(upd_cfg, dict) and upd_cfg.get("times"):
+            local_now = now.astimezone(TPE)
+            if not upd_cfg.get("weekdaysOnly", False) or local_now.weekday() < 5:
+                for ts in upd_cfg["times"]:
+                    hh, mm = (int(x) for x in ts.split(":"))
+                    t_target = local_now.replace(hour=hh, minute=mm, second=0, microsecond=0)
+                    if t_target <= local_now <= t_target + dt.timedelta(minutes=90):
+                        if last_cmd is None or last_cmd < t_target:
+                            should_send = True
+                            break
+        elif os.environ.get("JAMF_SEND_UPDATE_INVENTORY") == "1":
+            interval = float(os.environ.get("JAMF_UPDATE_INTERVAL_MIN") or 30)
             # 「請平板回報」照設定的間隔送（預設 30 分鐘；排程每 30 分鐘跑一次，所以每次都會送）；
             # 留 5 分鐘緩衝，避免排程時間些微提早造成整整跳過一輪
             if last_cmd is None or (now - last_cmd).total_seconds() >= (interval - 5) * 60:
-                ids = ",".join(str(d["mobileDeviceId"]) for d in devs if (d.get("general") or {}).get("managed"))
-                try:
+                should_send = True
+
+        if should_send:
+            managed_ids = {str(d["mobileDeviceId"]) for d in devs if (d.get("general") or {}).get("managed")}
+            group_id = upd_cfg.get("smartGroupId") if isinstance(upd_cfg, dict) else None
+            try:
+                if group_id:
+                    grp = jamf.get(f"/JSSResource/mobiledevicegroups/id/{group_id}")
+                    g_devs = (grp or {}).get("mobile_device_group", {}).get("mobile_devices", [])
+                    id_list = [str(x["id"]) for x in g_devs if str(x.get("id")) in managed_ids]
+                else:
+                    id_list = list(managed_ids)
+                if id_list:
+                    ids = ",".join(id_list)
                     jamf.post(f"/JSSResource/mobiledevicecommands/command/UpdateInventory/id/{ids}", raw=True)
                     last_cmd = now
-                    log(f"已請 {ids.count(',') + 1} 台平板回報最新電量")
-                except urllib.error.HTTPError as e:
-                    log("送出更新電量指令失敗：", e.code)
-                except Exception as e:
-                    log("送出更新電量指令失敗：", type(e).__name__)
+                    scope = f"智慧群組 {group_id} 共 " if group_id else ""
+                    log(f"已請 {scope}{len(id_list)} 台平板回報最新電量")
+                else:
+                    log("沒有符合條件的受管平板可送出更新指令")
+            except urllib.error.HTTPError as e:
+                log("送出更新電量指令失敗：", e.code)
+            except Exception as e:
+                log("送出更新電量指令失敗：", type(e).__name__)
             else:
                 log(f"距上次請平板回報不到 {interval:.0f} 分鐘，這次略過")
     finally:
