@@ -51,6 +51,8 @@
     const m = /(?:^|[-_])(\d+)[-_](\d+)$/.exec(d.name || '');
     return m && Number(m[2]) === d.slot ? `${Number(m[1])}-${String(d.slot).padStart(2, '0')}` : String(d.slot).padStart(2, '0');
   };
+  const shortLoc = (label) => { const i = (label || '').indexOf('@'); return i >= 0 ? label.slice(i + 1) : label; };
+  const cardTitle = (d) => d.kind === 'other' ? d.name : `${d.name}【${shortLoc(d.cartLabel)}】`;
   const where = (d) => d.kind === 'other' ? d.name : `${d.name} 【${d.cartLabel}】`;
   const doneKey = (d) => `${d.id}@${d.reportedAt}`;
   const isDone = (d) => !!done[doneKey(d)];
@@ -148,8 +150,8 @@
       <div class="todo ${isDone(d) ? 'done' : ''}" style="--c:${todoColor(d)}">
         ${batt(d, todoColor(d))}
         <button class="open" data-id="${d.id}" type="button">
-          <div class="where">${esc(where(d))}</div>
-          <div class="meta">${esc(d.name)}・${ago(d.reportedAt)}回報${d.trend != null && d.trend !== 0 ? `・比上次${d.trend > 0 ? '多' : '少'} ${Math.abs(d.trend)}%` : ''}</div>
+          <div class="where">${esc(cardTitle(d))}</div>
+          <div class="meta">${ago(d.reportedAt)}回報${d.trend != null && d.trend !== 0 ? `・比上次${d.trend > 0 ? '多' : '少'} ${Math.abs(d.trend)}%` : ''}</div>
           <div class="tags">${tags(d)}</div>
         </button>
         <label class="done-box"><input type="checkbox" data-done="${d.id}" ${isDone(d) ? 'checked' : ''}>已檢查</label>
