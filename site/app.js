@@ -51,7 +51,7 @@
     const m = /(?:^|[-_])(\d+)[-_](\d+)$/.exec(d.name || '');
     return m && Number(m[2]) === d.slot ? `${Number(m[1])}-${String(d.slot).padStart(2, '0')}` : String(d.slot).padStart(2, '0');
   };
-  const where = (d) => d.kind === 'other' ? d.name : `${d.cartLabel}${d.slot != null ? ` ${slotNo(d)} 號` : ''}`;
+  const where = (d) => d.kind === 'other' ? d.name : `${d.name} 【${d.cartLabel}】`;
   const doneKey = (d) => `${d.id}@${d.reportedAt}`;
   const isDone = (d) => !!done[doneKey(d)];
   const cartIndex = (label) => { const i = (data?.carts || []).indexOf(label); return i < 0 ? 999 : i; };
