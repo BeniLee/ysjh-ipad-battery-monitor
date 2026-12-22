@@ -9,11 +9,14 @@
 var REPO = 'BeniLee/ysjh-ipad-battery-monitor';  // 別校請改成「你的 GitHub 帳號/專案名稱」
 var WORKFLOW = 'monitor.yml';
 var EVERY_MINUTES = 30;
+var ALLOWED_HOURS = [8, 12, 16, 20];  // 只在這些小時（台灣時間）觸發：每小時各跑 2 次（約 :00 與 :30）
 var TRIGGER_TAG = 'every-' + EVERY_MINUTES + 'm';  // 觸發器的頻率改了，這個標記就會不同
 
 /** 由觸發器呼叫：請 GitHub 跑一次監控流程 */
 function tick() {
   ensureTrigger_();
+  var hour = Number(Utilities.formatDate(new Date(), 'Asia/Taipei', 'H'));
+  if (ALLOWED_HOURS.indexOf(hour) === -1) return;
   var token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
   if (!token) throw new Error('尚未設定 GITHUB_TOKEN');
   var res = UrlFetchApp.fetch('https://api.github.com/repos/' + REPO + '/actions/workflows/' + WORKFLOW + '/dispatches', {
