@@ -26,8 +26,8 @@
   },
   "updateInventory": {
     "smartGroupId": 21,
-    "weekdaysOnly": true,
-    "times": ["07:30", "12:00"]
+    "weekdaysOnly": false,
+    "times": ["08:00", "12:00", "16:00", "20:00"]
   },
   "utcOffsetHours": 8,
   "historyDays": 14,
