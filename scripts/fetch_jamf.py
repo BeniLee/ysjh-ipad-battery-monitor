@@ -387,8 +387,6 @@ def main():
                 log("送出更新電量指令失敗：", e.code)
             except Exception as e:
                 log("送出更新電量指令失敗：", type(e).__name__)
-            else:
-                log(f"距上次請平板回報不到 {interval:.0f} 分鐘，這次略過")
     finally:
         jamf.logout()
 
