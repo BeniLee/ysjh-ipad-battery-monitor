@@ -79,8 +79,8 @@
   <section class="panel how">
     <h2>📘 這個監控站怎麼運作？</h2>
     <ol>
-      <li><strong>每 30 分鐘自動抓一次</strong>：系統自動登入 Jamf，讀取充電車平板的最新電量，不用再每天手動登入查。</li>
-      <li><strong>每次都請平板主動回報</strong>：每次抓資料時，系統也會請所有平板馬上回報電量；有開機、連上 Wi-Fi 的平板幾分鐘內就會回報，下一次抓資料（約 30 分鐘後）就會顯示在網頁上。關機、沒連網的平板回報不了，所以每台都會標示「多久前回報」，時間越久越不準。</li>
+      <li><strong>定時自動更新</strong>：系統於每日 <strong>08:00、12:00、16:00、20:00</strong>（與 30 分鐘後各再抓一次）自動登入 Jamf，讀取充電車平板的最新電量，不用再每天手動登入查。</li>
+      <li><strong>定時請平板主動回報</strong>：每日 08:00、12:00、16:00、20:00 抓資料時，系統會請充電車群組的平板馬上回報電量；有開機、連上 Wi-Fi 的平板幾分鐘內就會回報，約 30 分鐘後的下一輪更新就會顯示在網頁上。關機、沒連網的平板回報不了，所以每台都會標示「多久前回報」，時間越久越不準。</li>
       <li><strong>怎樣算有問題</strong>：低於 <b data-t="low">50</b>% 要追蹤、低於 <b data-t="critical">20</b>% 是危險；學生車的平板如果在充電時段（週一 6:30–17:15、週二至四 7:30–17:15、週五 7:30–16:15）回報時還不到 <b data-t="nightFull">80</b>%，或連續兩次回報都低於 <b data-t="low">50</b>% 沒回升，很可能是充電線出問題。</li>
       <li><strong>開源分享</strong>：程式碼公開在 <a href="https://github.com/cagoooo/ipad-battery-monitor" target="_blank" rel="noopener noreferrer">GitHub</a>，其他學校可以照說明改成自己的版本。</li>
       <li><strong>不會放個人資料</strong>：這個頁面只顯示平板編號、電量與回報時間，不顯示序號、網路位址等資訊。</li>
@@ -100,7 +100,7 @@
       <div><strong>iPad 電量監控站</strong><span>早一步發現沒充到電的平板，學生上課不用等。</span></div>
     </div>
     <ul class="footer-points">
-      <li><span class="fp-icon">⏱️</span><div><strong>自動更新</strong><small>每 30 分鐘從 Jamf 抓一次</small></div></li>
+      <li><span class="fp-icon">⏱️</span><div><strong>自動更新</strong><small>每日 8、12、16、20 點自動抓取</small></div></li>
       <li><span class="fp-icon">🔌</span><div><strong>找出充電線問題</strong><small>充電時段沒充飽、連續低電量自動標記</small></div></li>
       <li><span class="fp-icon">🔒</span><div><strong>不放個人資料</strong><small>只顯示編號、電量與回報時間</small></div></li>
     </ul>
